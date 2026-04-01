@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub 배포 완전 정복 교과서</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B3A5C;--blue:#2563EB;--blue-light:#DBEAFE;--teal:#0F766E;--teal-light:#CCFBF1;
+  --gray:#64748B;--gray-light:#F1F5F9;--border:#CBD5E1;--white:#FFFFFF;
+  --green:#16A34A;--green-light:#DCFCE7;--red:#DC2626;--red-light:#FEE2E2;
+  --warn:#92400E;--warn-light:#FEF3C7;--code-bg:#0F172A;--code-green:#86EFAC;--code-comment:#64748B;
+  --text:#1E293B;--text-muted:#64748B;
+}
+body{font-family:'Malgun Gothic','맑은 고딕',sans-serif;background:#F8FAFC;color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+/* Header */
+.header{background:var(--navy);color:#fff;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.header-logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:-.3px}
+.header-logo span{font-size:20px}
+.header-sub{font-size:12px;color:#93C5FD;font-weight:400}
+/* Layout */
+.layout{display:flex;flex:1;min-height:0}
+/* Sidebar */
+.sidebar{width:240px;flex-shrink:0;background:#fff;border-right:1px solid var(--border);overflow-y:auto;padding:1rem 0}
+.nav-group-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--gray);padding:12px 1.25rem 4px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 1.25rem;cursor:pointer;font-size:13px;color:var(--text-muted);transition:all .15s;border-left:3px solid transparent;user-select:none}
+.nav-item:hover{color:var(--text);background:var(--gray-light)}
+.nav-item.active{color:var(--blue);background:var(--blue-light);border-left-color:var(--blue);font-weight:600}
+.nav-num{font-size:11px;background:var(--gray-light);color:var(--gray);border-radius:4px;padding:1px 6px;font-weight:600;min-width:22px;text-align:center;transition:all .15s}
+.nav-item.active .nav-num{background:var(--blue);color:#fff}
+/* Main */
+.main{flex:1;overflow-y:auto;padding:2rem 2.5rem;max-width:860px}
+/* Chapter */
+.chapter{display:none}
+.chapter.active{display:block}
+/* Chapter header */
+.chapter-header{margin-bottom:2rem;padding-bottom:1.25rem;border-bottom:2px solid var(--blue-light)}
+.chapter-badge{display:inline-flex;align-items:center;gap:6px;background:var(--blue);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:4px;margin-bottom:10px}
+.chapter-header h2{font-size:24px;font-weight:700;color:var(--navy);line-height:1.3}
+.chapter-header p{font-size:14px;color:var(--gray);margin-top:6px;line-height:1.7}
+/* Sections */
+.section{margin-bottom:2rem}
+.section h3{font-size:16px;font-weight:700;color:var(--navy);margin-bottom:.875rem;display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.section h4{font-size:14px;font-weight:700;color:var(--teal);margin:.875rem 0 .5rem}
+.section p{font-size:14px;line-height:1.75;color:var(--text-muted);margin-bottom:.75rem}
+/* Code blocks */
+.code-block{background:var(--code-bg);border-radius:8px;padding:1rem 1.25rem;margin:.75rem 0;position:relative;overflow-x:auto;border:1px solid #1e293b}
+.code-block pre{font-family:'Consolas','D2Coding',monospace;font-size:13px;line-height:1.7;color:var(--code-green);white-space:pre}
+.code-block .cm{color:var(--code-comment)}
+.copy-btn{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#94A3B8;font-size:11px;padding:3px 10px;border-radius:4px;cursor:pointer;font-family:inherit;transition:all .15s}
+.copy-btn:hover{background:rgba(255,255,255,.2);color:#e2e8f0}
+/* Tip boxes */
+.tip{display:flex;gap:10px;padding:.875rem 1rem;border-radius:8px;margin:.75rem 0;border-left:4px solid}
+.tip.info{background:var(--blue-light);border-color:var(--blue)}
+.tip.warn{background:var(--warn-light);border-color:#D97706}
+.tip.success{background:var(--green-light);border-color:var(--green)}
+.tip.danger{background:var(--red-light);border-color:var(--red)}
+.tip-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.tip-body{font-size:13px;line-height:1.65;color:var(--text)}
+.tip-body strong{font-weight:700;display:block;margin-bottom:3px}
+/* Tables */
+.table-wrap{overflow-x:auto;margin:.75rem 0;border-radius:8px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--navy);color:#fff;text-align:left;padding:9px 14px;font-weight:600;font-size:12px}
+td{padding:9px 14px;border-bottom:1px solid var(--border);color:var(--text-muted);line-height:1.5}
+td:first-child{color:var(--teal);font-family:'Consolas','D2Coding',monospace;font-size:12px;font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:#F8FAFC}
+/* Step list */
+.step-list{list-style:none;counter-reset:steps}
+.step-list li{counter-increment:steps;display:flex;gap:10px;padding:.5rem 0;font-size:14px;color:var(--text-muted);line-height:1.65;align-items:flex-start}
+.step-list li::before{content:counter(steps);display:flex;align-items:center;justify-content:center;width:24px;height:24px;min-width:24px;background:var(--blue);color:#fff;font-size:11px;font-weight:700;border-radius:50%;margin-top:1px}
+/* Command reference grid */
+.cmd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin:.75rem 0}
+.cmd-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem}
+.cmd-card code{font-family:'Consolas','D2Coding',monospace;font-size:12px;color:var(--teal);display:block;margin-bottom:4px;font-weight:600}
+.cmd-card span{font-size:12px;color:var(--gray)}
+/* Checklist */
+.checklist{background:var(--green-light);border:1px solid #86EFAC;border-radius:10px;padding:1.25rem 1.5rem}
+.checklist h4{font-size:14px;font-weight:700;color:var(--green);margin-bottom:.75rem}
+.checklist h4+h4{margin-top:1rem}
+.check-item{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;color:var(--text)}
+.check-item input[type=checkbox]{accent-color:var(--green);width:15px;height:15px;cursor:pointer}
+/* Cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:.75rem 0}
+.card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center}
+.card .ci{font-size:24px;margin-bottom:8px}
+.card .ct{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px}
+.card .cd{font-size:12px;color:var(--gray)}
+/* Inline code */
+code{font-family:'Consolas','D2Coding',monospace;font-size:12px;background:#EFF6FF;color:var(--blue);padding:1px 5px;border-radius:3px;font-weight:600}
+/* Progress bar */
+.progress{background:var(--navy);height:3px;position:fixed;top:56px;left:0;width:0%;z-index:99;transition:width .3s}
+/* Mobile */
+@media(max-width:700px){
+  .sidebar{display:none}
+  .main{padding:1.25rem 1rem;max-width:100%}
+  .chapter-header h2{font-size:20px}
+  .cmd-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<header class="header">
+  <div class="header-logo">
+    <span>🌐</span>
+    GitHub 배포 완전 정복 교과서
+  </div>
+  <div class="header-sub">기초부터 실전까지 · 8장 구성</div>
+</header>
+
+<div class="layout">
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="nav-group-label">목차</div>
+  <div class="nav-item active" onclick="show(0)"><span class="nav-num">1</span>GitHub란?</div>
+  <div class="nav-item" onclick="show(1)"><span class="nav-num">2</span>계정 만들기</div>
+  <div class="nav-item" onclick="show(2)"><span class="nav-num">3</span>Git 설치 &amp; 설정</div>
+  <div class="nav-item" onclick="show(3)"><span class="nav-num">4</span>저장소 만들기</div>
+  <div class="nav-item" onclick="show(4)"><span class="nav-num">5</span>웹사이트 배포</div>
+  <div class="nav-item" onclick="show(5)"><span class="nav-num">6</span>수정 &amp; 업데이트</div>
+  <div class="nav-item" onclick="show(6)"><span class="nav-num">7</span>오류 해결법</div>
+  <div class="nav-item" onclick="show(7)"><span class="nav-num">8</span>명령어 총정리</div>
+</nav>
+
+<main class="main" id="main-scroll">
+
+<!-- 1장 -->
+<div class="chapter active" id="ch0">
+  <div class="chapter-header">
+    <div class="chapter-badge">1장</div>
+    <h2>GitHub란 무엇인가?</h2>
+    <p>전 세계 9천만 명이 사용하는 코드 공유 플랫폼, 기본 개념부터 시작합니다.</p>
+  </div>
+  <div class="section">
+    <h3>왜 GitHub를 배워야 할까?</h3>
+    <div class="cards">
+      <div class="card"><div class="ci">🌐</div><div class="ct">무료 배포</div><div class="cd">GitHub Pages로 내 사이트 무료 공개</div></div>
+      <div class="card"><div class="ci">💾</div><div class="ct">코드 백업</div><div class="cd">실수로 지워도 언제든 복구</div></div>
+      <div class="card"><div class="ci">👥</div><div class="ct">팀 협업</div><div class="cd">여러 명이 동시에 작업 가능</div></div>
+      <div class="card"><div class="ci">🏆</div><div class="ct">포트폴리오</div><div class="cd">내 실력을 세상에 공개</div></div>
+    </div>
+  </div>
+  <div class="section">
+    <h3>Git vs GitHub — 헷갈리지 말자!</h3>
+    <div class="table-wrap"><table>
+      <tr><th>구분</th><th>설명</th></tr>
+      <tr><td>Git</td><td>내 컴퓨터에 설치하는 <strong>버전 관리 소프트웨어</strong> (도구)</td></tr>
+      <tr><td>GitHub</td><td>인터넷에 있는 <strong>코드 저장 플랫폼</strong> (서비스)</td></tr>
+      <tr><td>비유</td><td>Git = 카메라 / GitHub = 사진을 저장하는 클라우드</td></tr>
+    </table></div>
+    <div class="tip info"><span class="tip-icon">💡</span><div class="tip-body"><strong>핵심 요약</strong>Git으로 내 컴퓨터에서 버전을 관리하고, GitHub에 업로드(Push)해서 인터넷에 공개합니다. 둘은 함께 쓰는 짝꿍입니다.</div></div>
+  </div>
+  <div class="section">
+    <h3>주요 용어 사전</h3>
+    <div class="table-wrap"><table>
+      <tr><th>용어</th><th>쉬운 설명</th></tr>
+      <tr><td>Repository</td><td>프로젝트 파일이 저장되는 폴더 (GitHub의 기본 단위)</td></tr>
+      <tr><td>Commit</td><td>변경사항을 저장하는 행위 (사진 찍기)</td></tr>
+      <tr><td>Push</td><td>내 컴퓨터 → GitHub로 업로드하기</td></tr>
+      <tr><td>Pull</td><td>GitHub → 내 컴퓨터로 다운로드하기</td></tr>
+      <tr><td>Branch</td><td>독립적인 작업 공간 (평행 세계)</td></tr>
+      <tr><td>Clone</td><td>GitHub 저장소를 내 컴퓨터로 복사</td></tr>
+      <tr><td>README.md</td><td>프로젝트 소개 파일 (GitHub에서 자동 표시)</td></tr>
+      <tr><td>GitHub Pages</td><td>GitHub에서 제공하는 무료 웹사이트 호스팅</td></tr>
+    </table></div>
+  </div>
+</div>
+
+<!-- 2장 -->
+<div class="chapter" id="ch1">
+  <div class="chapter-header">
+    <div class="chapter-badge">2장</div>
+    <h2>GitHub 계정 만들기</h2>
+    <p>가입부터 기본 설정까지 단계별로 안내합니다.</p>
+  </div>
+  <div class="section">
+    <h3>회원가입 단계별 안내</h3>
+    <ol class="step-list">
+      <li>인터넷 브라우저에서 <strong>github.com</strong> 으로 이동합니다.</li>
+      <li>오른쪽 상단 <strong>[Sign up]</strong> 버튼을 클릭합니다.</li>
+      <li>이메일 주소 입력 → [Continue] 클릭</li>
+      <li>비밀번호 입력 (영문+숫자+특수문자 조합 권장)</li>
+      <li>사용할 <strong>Username</strong>(아이디) 입력 — 이 이름이 내 GitHub 주소가 됩니다!</li>
+      <li>이메일 수신 선택 후 [Continue]</li>
+      <li>퍼즐 인증(CAPTCHA) 완료</li>
+      <li>이메일로 받은 인증 코드 6자리 입력</li>
+      <li>무료 플랜 <strong>Free</strong> 선택 완료!</li>
+    </ol>
+    <div class="tip warn"><span class="tip-icon">⚠️</span><div class="tip-body"><strong>Username 선택 주의</strong>Username은 내 GitHub 주소가 됩니다. 예: <code>username.github.io</code> — 나중에 변경 가능하지만 번거로우니 신중하게 선택하세요. 영문 소문자, 숫자, 하이픈(-)만 사용 가능합니다.</div></div>
+  </div>
+  <div class="section">
+    <h3>프로필 기본 설정</h3>
+    <ol class="step-list">
+      <li>오른쪽 상단 프로필 아이콘 → <strong>[Settings]</strong></li>
+      <li>[Profile] 탭에서 이름, 소개(Bio), 위치 입력</li>
+      <li>[Account security] 탭에서 2단계 인증 설정 <strong>(강력 권장)</strong></li>
+    </ol>
+  </div>
+</div>
+
+<!-- 3장 -->
+<div class="chapter" id="ch2">
+  <div class="chapter-header">
+    <div class="chapter-badge">3장</div>
+    <h2>Git 설치 &amp; 기본 설정</h2>
+    <p>내 컴퓨터에 Git을 준비하고 초기 설정을 마칩니다.</p>
+  </div>
+  <div class="section">
+    <h3>Git 설치하기</h3>
+    <h4>🪟 Windows 사용자</h4>
+    <ol class="step-list">
+      <li><strong>git-scm.com</strong> 에 접속합니다.</li>
+      <li>[Download for Windows] 버튼 클릭</li>
+      <li>설치 파일 실행 후 모든 옵션을 기본값으로 두고 [Next] 클릭</li>
+      <li>[Install] 버튼 클릭 후 완료 대기</li>
+    </ol>
+    <h4>🍎 Mac 사용자</h4>
+    <div class="code-block"><button class="copy-btn" onclick="cp(this)">복사</button><pre><span class="cm"># Homebrew 설치 (없을 경우)</span>
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+<span class="cm"># Git 설치</span>
+brew install git</pre></div>
+  </div>
+  <div class="section">
+    <h3>설치 확인</h3>
+    <div class="code-block"><button class="copy-btn" onclick="cp(this)">복사</button><pre>git --version
+
+<span class="cm"># 출력 예시:</span>
+git version 2.43.0</pre></div>
+    <div class="tip success"><span class="tip-icon">✅</span><div class="tip-body"><strong>설치 성공 확인</strong><code>git version 2.xx.x</code> 형태의 번호가 출력되면 성공입니다. <code>command not found</code> 오류가 뜨면 재설치가 필요합니다.</div></div>
+  </div>
+  <div class="section">
+    <h3>필수 초기 설정 (반드시!)</h3>
+    <p>Git을 처음 사용하기 전에 이름과 이메일을 설정해야 커밋 기록에 작성자로 표시됩니다.</p>
+    <div class="code-block"><button class="copy-btn" onclick="cp(this)">복사</button><pre><span class="cm"># 이름 설정 (GitHub 계정 이름 사용 권장)</span>
+git config --global user.name "나의이름"
+
+<span class="cm"># 이메일 설정 (GitHub 가입 이메일)</span>
+git config --global user.email "나의이메일@example.com"
+
+<span class="cm"># 설정 확인</span>
+git config --list</pre></div>
+    <div class="tip info"><span class="tip-icon">💡</span><div class="tip-body"><strong>--global 이란?</strong>이 컴퓨터의 모든 프로젝트에 동일한 설정을 적용합니다. 특정 프로젝트에만 다른 설정을 쓰려면 --global 없이 입력하면 됩니다.</div></div>
+  </div>
+  <div class="section">
+    <h3>터미널 기본 명령어</h3>
+    <div class="table-wrap"><table>
+      <tr><th>명령어</th><th>하는 일</th></tr>
+      <tr><td>pwd</td><td>현재 내가 있는 폴더 경로 보기</td></tr>
+      <tr><td>ls / dir</td><td>현재 폴더의 파일 목록 보기</td></tr>
+      <tr><td>cd 폴더명</td><td>해당 폴더로 이동</td></tr>
+      <tr><td>cd ..</td><td>상위 폴더로 이동</td></tr>
+      <tr><td>mkdir 폴더명</td><td>새 폴더 만들기</td></tr>
+      <tr><td>clear</td><td>터미널 화면 지우기</td></tr>
+    </table></div>
+  </div>
+</div>
+
+<!-- 4장 -->
+<div class="chapter" id="ch3">
+  <div class="chapter-header">
+    <div class="chapter-badge">4장</div>
+    <h2>첫 번째 저장소 만들기</h2>
+    <p>GitHub에 프로젝트 저장소를 만들고 내 컴퓨터와 연결합니다.</p>
+  </div>
+  <div class="section">
+    <h3>GitHub에서 저장소 생성</h3>
+    <ol class="step-list">
+      <li>GitHub에 로그인 후 왼쪽 상단 <strong>[+]</strong> → [New repository]</li>
+      <li>저장소 이름(Repository name) 입력</li>
+      <li>[Public] 선택 (GitHub Pages 배포 시 권장)</li>
+      <li>[Add a README file] 체크</li>
+      <li>[Create repository] 클릭</li>
+    </ol>
+    <div class="tip warn"><span class="tip-icon">🌐</span><div class="tip-body"><strong>GitHub Pages 전용 이름 규칙</strong>주소를 <code>username.github.io</code> 로 만들려면 저장소 이름을 반드시 <code>자신의username.github.io</code> 형태로 만들어야 합니다.</div></div>
+  </div>
+  <div class="section">
+    <h3>저장소를 내 컴퓨터로 가져오기 (Clone)</h3>
+    <ol class="step-list">
+      <li>저장소 페이지에서 초록색 <strong>[Code]</strong> 버튼 클릭</li>
+      <li>[HTTPS] 탭에서 주소 복사</li>
+      <li>터미널에서 아래 명령어 실행</li>
+    </ol>
+    <div class="code-block"><button class="copy-btn" onclick="cp(this)">복사</button><pre><span class="cm"># 저장소 클론 (복사)</span>
+git clone https://github.com/나의username/저장소이름.git
+
+<span class="cm"># 해당 폴더로 이동</span>
+cd 저장소이름
+
+<span class="cm"># 폴더 내용 확인</span>
+ls</pre></div>
+  </div>
+  <div class="section">
+    <h3>파일 추가하고 첫 커밋하기</h3>
+    <div class="code-block"><button class="copy-btn" onclick="cp(this)">복사</button><pre><span class="cm"># 변경사항 확인</span>
+git status
+
+<span class="cm"># 모든 파일 스테이징</span>
+git add .
+
+<span class="cm"># 커밋 (변경사항 저장)</span>
+git commit -m "첫 번째 커밋: index.html 추가"
+
+<span class="cm"># GitHub에 업로드</span>
+git push origin main</pre></div>
+    <div class="tip info"><span class="tip-icon">💡</span><div class="tip-body"><strong>git add . 의 의미</strong>점(.)은 현재 폴더의 모든 변경된 파일을 한꺼번에 추가한다는 의미입니다. 특정 파일만 올리고 싶다면 <code>git add 파일명</code> 을 입력합니다.</div></div>
+  </div>
+  <div class="section">
+    <h3>커밋 메시지 잘 쓰는 법</h3>
+    <div class="table-wrap"><table>
+      <tr><th>나쁜 예 ❌</th><th>좋은 예 ✅</th></tr>
+      <tr><td>"수정"</td><td>"버튼 색상을 파란색으로 변경"</td></tr>
+      <tr><td>"asdfgh"</td><td>"로그인 오류 수정: 이메일 검증 추가"</td></tr>
+      <tr><td>"222"</td><td>"메인 페이지 레이아웃 개선"</td></tr>
+    </table></div>
+  </div>
+</div>
+
+<!-- 5장 -->
+<div class="chapter" id="ch4">
+  <div class="chapter-header">
+    <div class="chapter-badge">5장</div>
+    <h2>GitHub Pages로 웹사이트 배포하기</h2>
+    <p>내 파일을 인터넷에서 누구나 볼 수 있도록 배포합니다. 완전 무료!</p>
+  </div>
+  <div class="section">
+    <h3>방법 1: username.github.io 저장소 (최추천)</h3>
+    <div class="tip success"><span class="tip-icon">🚀</span><div class="tip-body"><strong>가장 빠른 방법</strong>저장소 이름을 <code>username.github.io</code> 로 설정하면 별도 설정 없이 자동 배포됩니다. <code>index.html</code> 파일이 루트 폴더에 있어야 합니다.</div></div>
+    <ol class="step-list">
+      <li>저장소 이름을 <code>username.github.io</code> 로 생성</li>
+      <li><code>index.html</code> 파일을 저장소에 Push</li>
+      <li>1~2분 후 <strong>https://username.github.io</strong> 로 접속 확인</li>
+    </ol>
+  </div>
+  <div class="section">
+    <h3>방법 2: 일반 저장소를 GitHub Pages로 설정</h3>
+    <ol class="step-list">
+      <li>저장소 페이지 상단 <strong>[Settings]</strong> 탭 클릭</li>
+      <li>왼쪽 사이드바 <strong>[Pages]</strong> 클릭</li>
+      <li>[Source]에서 <strong>[Deploy from a branch]</strong> 선택</li>
+      <li>[Branch]에서 <strong>main</strong> 선택</li>
+      <li>폴더는 <strong>/(root)</strong> 로 설정</li>
+      <li>[Save] 클릭 → 1~3분 후 URL 확인</li>
+    </ol>
+    <p>배포 주소: <code>https://username.github.io/저장소이름</code></p>
+  </div>
+  <div class="section">
+    <h3>기본 HTML 템플릿 (복사해서 바로 사용!)</h3>
+    <div class="code-block"><button class="copy-btn" onclick="cp(this)">복사</button><pre>&lt;!DOCTYPE html&gt;
+&lt;html lang="ko"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;나의 첫 번째 웹사이트&lt;/title&gt;
+  &lt;style&gt;
+    body { font-family: sans-serif; text-align: center; padding: 50px; }
+    h1 { color: #2563EB; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;안녕하세요! 🎉&lt;/h1&gt;
+  &lt;p&gt;GitHub Pages로 배포한 나의 첫 번째 웹사이트입니다.&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></div>
+  </div>
+</div>
+
+<!-- 6장 -->
+<div class="chapter" id="ch5">
+  <div class="chapter-header">
+    <div class="chapter-badge">6장</div>
+    <h2>파일 수정하고 업데이트하기</h2>
+    <p>변경사항을 GitHub에 반영하는 기본 3단계 흐름입니다.</p>
+  </div>
+  <div class="section">
+    <h3>기본 업데이트 흐름 (3단계)</h3>
+    <div class="table-wrap"><table>
+      <tr><th>단계</th><th>명령어</th><th>설명</th></tr>
+      <tr><td>1. 스테이징</td><td>git add .</td><td>변경 파일을 '올릴 준비' 상태로 만들기</td></tr>
+      <tr><td>2. 커밋</td><td>git commit -m "설명"</td><td>변경사항을 스냅샷으로 저장</td></tr>
+      <tr><td>3. 푸시</td><td>git push origin main</td><td>GitHub에 업로드</td></tr>
+    </table></div>
+  </div>
+  <div class="section">
+    <h3>전체 실습 예시</h3>
+    <div class="code-block"><button class="copy-btn" onclick="cp(this)">복사</button><pre><span class="cm"># 1. 최신 상태로 업데이트 (작업 전 항상 실행)</span>
+git pull origin main
+
+<span class="cm"># (index.html 파일 직접 수정 후)</span>
+
+<span class="cm"># 2. 변경사항 확인</span>
+git status
+
+<span class="cm"># 3. 스테이징</span>
+git add .
+
+<span class="cm"># 4. 커밋</span>
+git commit -m "메인 페이지 제목 변경"
+
+<span class="cm"># 5. Push</span>
+git push origin main
+
+<span class="cm"># ✅ 완료! 1~2분 후 사이트에서 확인하세요</span></pre></div>
+  </div>
+  <div class="section">
+    <h3>GitHub 웹에서 직접 수정하기 (명령어 없이!)</h3>
+    <ol class="step-list">
+      <li>GitHub 저장소에서 수정할 파일 클릭</li>
+      <li>오른쪽 상단 연필 아이콘(✏️) 클릭</li>
+      <li>내용 수정 후 아래로 스크롤</li>
+      <li>[Commit changes] 버튼 클릭</li>
+      <li>커밋 메시지 입력 후 저장 → 1~2분 후 반영</li>
+    </ol>
+    <div class="tip info"><span class="tip-icon">💡</span><div class="tip-body"><strong>초보자 추천</strong>명령어가 어렵다면 GitHub 웹에서 직접 수정하는 방법부터 시작하세요. 익숙해지면 명령어 방식으로 넘어가면 됩니다.</div></div>
+  </div>
+</div>
+
+<!-- 7장 -->
+<div class="chapter" id="ch6">
+  <div class="chapter-header">
+    <div class="chapter-badge">7장</div>
+    <h2>자주 발생하는 오류와 해결법</h2>
+    <p>막혔을 때 당황하지 마세요. 대부분의 오류는 아래에서 해결됩니다.</p>
+  </div>
+  <div class="section">
+    <h3>오류 1: Authentication failed (인증 실패)</h3>
+    <div class="code-block"><pre>remote: Support for password authentication was removed.
+fatal: Authentication failed</pre></div>
+    <div class="tip danger"><span class="tip-icon">🔧</span><div class="tip-body"><strong>해결 방법</strong>GitHub는 비밀번호 대신 Personal Access Token(PAT)을 사용해야 합니다. GitHub → Settings → Developer settings → Personal access tokens → Generate new token 에서 발급 후 비밀번호 자리에 입력하세요.</div></div>
+  </div>
+  <div class="section">
+    <h3>오류 2: not a git repository</h3>
+    <div class="code-block"><pre>fatal: not a git repository (or any of the parent directories): .git</pre></div>
+    <div class="tip danger"><span class="tip-icon">🔧</span><div class="tip-body"><strong>해결 방법</strong>현재 터미널 위치가 Git 저장소 폴더가 아닙니다. <code>cd</code> 명령어로 올바른 폴더로 이동하거나, <code>git init</code> 으로 초기화하세요.</div></div>
+  </div>
+  <div class="section">
+    <h3>오류 3: Updates were rejected (Push 거부)</h3>
+    <div class="code-block"><pre>! [rejected]   main -> main (fetch first)
+error: failed to push some refs</pre></div>
+    <div class="tip danger"><span class="tip-icon">🔧</span><div class="tip-body"><strong>해결 방법</strong>GitHub의 내용이 내 컴퓨터보다 최신입니다. 먼저 <code>git pull origin main</code> 으로 최신 상태를 받아온 후 다시 push 하세요.</div></div>
+  </div>
+  <div class="section">
+    <h3>오류 4: 사이트 404 오류</h3>
+    <div class="tip danger"><span class="tip-icon">🔧</span><div class="tip-body"><strong>체크리스트</strong>① 파일 이름이 정확히 <code>index.html</code> 인지 확인 (대소문자 구분!) ② 파일이 루트 폴더에 있는지 확인 ③ GitHub Pages 설정 확인 ④ Push 후 2~5분 대기 ⑤ Ctrl+Shift+R로 강력 새로고침</div></div>
+  </div>
+  <div class="section">
+    <h3>오류 5: main vs master 브랜치 문제</h3>
+    <div class="code-block"><pre>error: src refspec main does not match any</pre></div>
+    <div class="tip danger"><span class="tip-icon">🔧</span><div class="tip-body"><strong>해결 방법</strong><code>git push origin master</code> 로 시도해보거나, <code>git branch -M main</code> 으로 브랜치 이름을 변경하세요.</div></div>
+  </div>
+</div>
+
+<!-- 8장 -->
+<div class="chapter" id="ch7">
+  <div class="chapter-header">
+    <div class="chapter-badge">8장</div>
+    <h2>Git 핵심 명령어 총정리</h2>
+    <p>자주 쓰는 명령어 레퍼런스 카드와 실전 체크리스트입니다.</p>
+  </div>
+  <div class="section">
+    <h3>명령어 레퍼런스 카드</h3>
+    <div class="cmd-grid">
+      <div class="cmd-card"><code>git config --global user.name</code><span>사용자 이름 설정</span></div>
+      <div class="cmd-card"><code>git config --list</code><span>현재 설정 확인</span></div>
+      <div class="cmd-card"><code>git init</code><span>저장소 초기화</span></div>
+      <div class="cmd-card"><code>git clone URL</code><span>원격 저장소 복사</span></div>
+      <div class="cmd-card"><code>git status</code><span>변경사항 상태 확인 ⭐ 가장 자주 사용</span></div>
+      <div class="cmd-card"><code>git add .</code><span>모든 파일 스테이징</span></div>
+      <div class="cmd-card"><code>git add 파일명</code><span>특정 파일만 스테이징</span></div>
+      <div class="cmd-card"><code>git commit -m "메시지"</code><span>커밋 (변경 저장)</span></div>
+      <div class="cmd-card"><code>git push origin main</code><span>GitHub에 업로드</span></div>
+      <div class="cmd-card"><code>git pull origin main</code><span>최신 내용 다운로드</span></div>
+      <div class="cmd-card"><code>git log --oneline</code><span>커밋 기록 간략히 보기</span></div>
+      <div class="cmd-card"><code>git restore 파일명</code><span>수정 전으로 되돌리기</span></div>
+    </div>
+  </div>
+  <div class="section">
+    <h3>실전 워크플로우 체크리스트</h3>
+    <div class="checklist">
+      <h4>✅ 매일 작업 시작 전</h4>
+      <div class="check-item"><input type="checkbox"><span><code>git pull origin main</code> — 최신 상태 가져오기</span></div>
+      <h4>✅ 작업 후 업로드</h4>
+      <div class="check-item"><input type="checkbox"><span><code>git status</code> — 변경사항 확인</span></div>
+      <div class="check-item"><input type="checkbox"><span><code>git add .</code> — 스테이징</span></div>
+      <div class="check-item"><input type="checkbox"><span><code>git commit -m "설명"</code> — 커밋</span></div>
+      <div class="check-item"><input type="checkbox"><span><code>git push origin main</code> — GitHub에 업로드</span></div>
+      <div class="check-item"><input type="checkbox"><span>GitHub Pages에서 사이트 확인 (1~2분 대기)</span></div>
+    </div>
+  </div>
+  <div class="section" style="text-align:center;padding:2rem 0">
+    <div style="font-size:40px;margin-bottom:12px">🎉</div>
+    <p style="font-size:16px;font-weight:700;color:var(--navy)">끝까지 읽으셨군요!</p>
+    <p style="font-size:14px;color:var(--gray);margin-top:4px">이제 GitHub Pages로 나만의 사이트를 만들어보세요.</p>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+const navs=document.querySelectorAll('.nav-item');
+const chapters=document.querySelectorAll('.chapter');
+const mainEl=document.getElementById('main-scroll');
+function show(i){
+  navs.forEach((n,j)=>n.classList.toggle('active',i===j));
+  chapters.forEach((c,j)=>c.classList.toggle('active',i===j));
+  mainEl.scrollTop=0;
+}
+function cp(btn){
+  const code=btn.nextElementSibling.innerText;
+  navigator.clipboard.writeText(code).then(()=>{
+    btn.textContent='완료! ✓';
+    setTimeout(()=>btn.textContent='복사',1800);
+  }).catch(()=>{
+    const ta=document.createElement('textarea');
+    ta.value=code;document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');
+    document.body.removeChild(ta);
+    btn.textContent='완료! ✓';
+    setTimeout(()=>btn.textContent='복사',1800);
+  });
+}
+mainEl.addEventListener('scroll',()=>{
+  const p=mainEl.scrollTop/(mainEl.scrollHeight-mainEl.clientHeight)*100;
+  document.getElementById('progress').style.width=p+'%';
+});
+</script>
+</body>
+</html>
